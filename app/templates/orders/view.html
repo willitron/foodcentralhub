@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Orden #{{ orden.id_pedido }} - FoodCentralHub{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="bi bi-receipt"></i> Orden #{{ orden.id_pedido }}</h1>
+        <p class="text-muted">{{ orden.fecha_hora.strftime('%d de %B, %Y - %H:%M') }}</p>
+    </div>
+    <div class="col-md-6 text-end">
+        <form method="POST" action="{{ url_for('orders.delete', id_pedido=orden.id_pedido) }}" 
+              class="d-inline" onsubmit="return confirm('¿Eliminar esta orden?')">
+            <button type="submit" class="btn btn-danger">
+                <i class="bi bi-trash"></i> Eliminar Orden
+            </button>
+        </form>
+        <a href="{{ url_for('orders.index') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Información de la orden -->
+    <div class="col-md-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Información de la Orden</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Cliente:</strong></p>
+                        <p>{{ orden.cliente.nombre_completo if orden.cliente else 'Cliente general' }}</p>
+                        {% if orden.cliente and orden.cliente.telefono %}
+                        <p class="text-muted"><i class="bi bi-telephone"></i> {{ orden.cliente.telefono }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Mesa:</strong></p>
+                        {% if orden.mesa %}
+                        <p><span class="badge bg-secondary fs-6">Mesa {{ orden.mesa.numero }}</span></p>
+                        <p class="text-muted">{{ orden.mesa.zona }}</p>
+                        {% else %}
+                        <p><span class="badge bg-light text-dark fs-6">Para llevar</span></p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Método de Pago:</strong></p>
+                        <p><span class="badge bg-info text-dark">{{ orden.metodo_pago or 'N/A' }}</span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Estado de Pago:</strong></p>
+                        <form method="POST" action="{{ url_for('orders.update_estado', id_pedido=orden.id_pedido) }}">
+                            <div class="input-group">
+                                <select class="form-select" name="estado_pago">
+                                    <option value="pendiente" {% if orden.estado_pago == 'pendiente' %}selected{% endif %}>
+                                        Pendiente
+                                    </option>
+                                    <option value="pagado" {% if orden.estado_pago == 'pagado' %}selected{% endif %}>
+                                        Pagado
+                                    </option>
+                                    <option value="cancelado" {% if orden.estado_pago == 'cancelado' %}selected{% endif %}>
+                                        Cancelado
+                                    </option>
+                                </select>
+                                <button type="submit" class="btn btn-primary">Actualizar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Productos -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Productos</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th class="text-center">Cantidad</th>
+                                <th class="text-end">Precio Unit.</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in orden.items %}
+                            <tr>
+                                <td>{{ item.producto.nombre }}</td>
+                                <td class="text-center">{{ item.cantidad }}</td>
+                                <td class="text-end">Bs. {{ "%.2f"|format(item.precio_unitario) }}</td>
+                                <td class="text-end"><strong>Bs. {{ "%.2f"|format(item.subtotal) }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3" class="text-end"><strong>TOTAL:</strong></td>
+                                <td class="text-end"><h4 class="text-success mb-0">Bs. {{ "%.2f"|format(orden.total) }}</h4></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Estado de Cocina -->
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-warning">
+                <h5 class="mb-0">Estado de Cocina</h5>
+            </div>
+            <div class="card-body">
+                {% if orden.ordenes_cocina %}
+                {% for orden_cocina in orden.ordenes_cocina %}
+                <div class="mb-3">
+                    <p><strong>Comanda #{{ orden_cocina.id_comanda }}</strong></p>
+                    <p>
+                        {% if orden_cocina.estado_preparacion == 'pendiente' %}
+                        <span class="badge bg-warning">Pendiente</span>
+                        {% elif orden_cocina.estado_preparacion == 'en_preparacion' %}
+                        <span class="badge bg-info">En Preparación</span>
+                        {% elif orden_cocina.estado_preparacion == 'listo' %}
+                        <span class="badge bg-success">Listo</span>
+                        {% endif %}
+                    </p>
+                    {% if orden_cocina.tiempo_estimado_min %}
+                    <p class="text-muted">
+                        <i class="bi bi-clock"></i> Tiempo estimado: {{ orden_cocina.tiempo_estimado_min }} min
+                    </p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="text-muted">No hay información de cocina</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

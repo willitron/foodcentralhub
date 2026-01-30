@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Órdenes - FoodCentralHub{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="bi bi-receipt"></i> Órdenes</h1>
+    </div>
+    <div class="col-md-6 text-end">
+        <a href="{{ url_for('orders.new') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nueva Orden
+        </a>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Estado de Pago</label>
+                <select class="form-select" name="estado_pago">
+                    <option value="">Todos</option>
+                    <option value="pendiente" {% if estado_pago == 'pendiente' %}selected{% endif %}>Pendiente</option>
+                    <option value="pagado" {% if estado_pago == 'pagado' %}selected{% endif %}>Pagado</option>
+                    <option value="cancelado" {% if estado_pago == 'cancelado' %}selected{% endif %}>Cancelado</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel"></i> Filtrar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Lista de órdenes -->
+{% if ordenes.items %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Orden #</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Mesa</th>
+                        <th>Total</th>
+                        <th>Método Pago</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for orden in ordenes.items %}
+                    <tr>
+                        <td><strong>#{{ orden.id_pedido }}</strong></td>
+                        <td>{{ orden.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td>{{ orden.cliente.nombre_completo if orden.cliente else 'N/A' }}</td>
+                        <td>
+                            {% if orden.mesa %}
+                            <span class="badge bg-secondary">Mesa {{ orden.mesa.numero }}</span>
+                            {% else %}
+                            <span class="badge bg-light text-dark">Para llevar</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>Bs. {{ "%.2f"|format(orden.total) }}</strong></td>
+                        <td>
+                            <span class="badge bg-info text-dark">{{ orden.metodo_pago or 'N/A' }}</span>
+                        </td>
+                        <td>
+                            {% if orden.estado_pago == 'pagado' %}
+                            <span class="badge bg-success">Pagado</span>
+                            {% elif orden.estado_pago == 'pendiente' %}
+                            <span class="badge bg-warning">Pendiente</span>
+                            {% else %}
+                            <span class="badge bg-danger">Cancelado</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('orders.view', id_pedido=orden.id_pedido) }}" 
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> Ver
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Paginación -->
+{% if ordenes.pages > 1 %}
+<nav aria-label="Page navigation" class="mt-4">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {% if not ordenes.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('orders.index', page=ordenes.prev_num, estado_pago=estado_pago) }}">
+                Anterior
+            </a>
+        </li>
+        
+        {% for page_num in ordenes.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+            {% if page_num %}
+                <li class="page-item {% if page_num == ordenes.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('orders.index', page=page_num, estado_pago=estado_pago) }}">
+                        {{ page_num }}
+                    </a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        
+        <li class="page-item {% if not ordenes.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('orders.index', page=ordenes.next_num, estado_pago=estado_pago) }}">
+                Siguiente
+            </a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info text-center">
+    <i class="bi bi-info-circle"></i> No se encontraron órdenes.
+</div>
+{% endif %}
+{% endblock %}

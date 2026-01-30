@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Cocina - FoodCentralHub{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="bi bi-fire"></i> Cocina</h1>
+        <p class="lead text-muted">Panel de preparación de órdenes</p>
+    </div>
+</div>
+
+<!-- Estadísticas -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card bg-warning text-dark shadow-sm">
+            <div class="card-body text-center">
+                <i class="bi bi-hourglass-split fs-1"></i>
+                <h2 class="mt-2">{{ estadisticas.pendientes }}</h2>
+                <p class="mb-0">Pendientes</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-info text-white shadow-sm">
+            <div class="card-body text-center">
+                <i class="bi bi-fire fs-1"></i>
+                <h2 class="mt-2">{{ estadisticas.en_preparacion }}</h2>
+                <p class="mb-0">En Preparación</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white shadow-sm">
+            <div class="card-body text-center">
+                <i class="bi bi-check-circle fs-1"></i>
+                <h2 class="mt-2">{{ estadisticas.listos }}</h2>
+                <p class="mb-0">Listos</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Órdenes -->
+{% if ordenes %}
+<div class="row g-4">
+    {% for orden_cocina in ordenes %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow-sm h-100 
+            {% if orden_cocina.estado_preparacion == 'pendiente' %}border-warning{% endif %}
+            {% if orden_cocina.estado_preparacion == 'en_preparacion' %}border-info{% endif %}
+            {% if orden_cocina.estado_preparacion == 'listo' %}border-success{% endif %}">
+            
+            <div class="card-header 
+                {% if orden_cocina.estado_preparacion == 'pendiente' %}bg-warning text-dark{% endif %}
+                {% if orden_cocina.estado_preparacion == 'en_preparacion' %}bg-info text-white{% endif %}
+                {% if orden_cocina.estado_preparacion == 'listo' %}bg-success text-white{% endif %}">
+                
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Comanda #{{ orden_cocina.id_comanda }}</h5>
+                    <span class="badge bg-dark">Orden #{{ orden_cocina.orden.id_pedido }}</span>
+                </div>
+            </div>
+            
+            <div class="card-body">
+                <!-- Información -->
+                <div class="mb-3">
+                    {% if orden_cocina.orden.mesa %}
+                    <p class="mb-1">
+                        <i class="bi bi-geo-alt"></i> 
+                        <strong>Mesa {{ orden_cocina.orden.mesa.numero }}</strong>
+                        <span class="text-muted">({{ orden_cocina.orden.mesa.zona }})</span>
+                    </p>
+                    {% else %}
+                    <p class="mb-1">
+                        <i class="bi bi-bag"></i> 
+                        <strong>Para llevar</strong>
+                    </p>
+                    {% endif %}
+                    
+                    <p class="mb-1">
+                        <i class="bi bi-clock"></i> 
+                        {{ orden_cocina.orden.fecha_hora.strftime('%H:%M') }}
+                    </p>
+                    
+                    {% if orden_cocina.tiempo_estimado_min %}
+                    <p class="mb-0 text-muted">
+                        <small>Tiempo estimado: {{ orden_cocina.tiempo_estimado_min }} min</small>
+                    </p>
+                    {% endif %}
+                </div>
+                
+                <hr>
+                
+                <!-- Productos -->
+                <div class="mb-3">
+                    <h6 class="text-muted">Productos:</h6>
+                    <ul class="list-unstyled mb-0">
+                        {% for item in orden_cocina.orden.items %}
+                        <li class="mb-1">
+                            <span class="badge bg-secondary">{{ item.cantidad }}x</span>
+                            {{ item.producto.nombre }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                
+                <!-- Botones de acción -->
+                <div class="d-grid gap-2">
+                    {% if orden_cocina.estado_preparacion == 'pendiente' %}
+                    <form method="POST" action="{{ url_for('kitchen.preparar', id_comanda=orden_cocina.id_comanda) }}">
+                        <button type="submit" class="btn btn-info w-100">
+                            <i class="bi bi-play-circle"></i> Iniciar Preparación
+                        </button>
+                    </form>
+                    {% elif orden_cocina.estado_preparacion == 'en_preparacion' %}
+                    <form method="POST" action="{{ url_for('kitchen.listo', id_comanda=orden_cocina.id_comanda) }}">
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="bi bi-check-circle"></i> Marcar Listo
+                        </button>
+                    </form>
+                    {% else %}
+                    <button class="btn btn-outline-success w-100" disabled>
+                        <i class="bi bi-check-circle-fill"></i> Orden Lista
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% else %}
+<div class="alert alert-info text-center">
+    <i class="bi bi-info-circle"></i> No hay órdenes pendientes en cocina.
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-refresh cada 30 segundos
+setTimeout(function(){
+    location.reload();
+}, 30000);
+</script>
+{% endblock %}

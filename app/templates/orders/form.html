@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Nueva Orden - FoodCentralHub{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4"><i class="bi bi-receipt"></i> Nueva Orden</h1>
+    </div>
+</div>
+
+<form method="POST" id="orderForm">
+    <div class="row">
+        <!-- Información de la orden -->
+        <div class="col-md-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Información de la Orden</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="id_cliente" class="form-label">Cliente</label>
+                            <select class="form-select" id="id_cliente" name="id_cliente">
+                                <option value="">Cliente general</option>
+                                {% for cliente in clientes %}
+                                <option value="{{ cliente.id_cliente }}">{{ cliente.nombre_completo }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="id_mesa" class="form-label">Mesa</label>
+                            <select class="form-select" id="id_mesa" name="id_mesa">
+                                <option value="">Para llevar</option>
+                                {% for mesa in mesas %}
+                                <option value="{{ mesa.id_mesa }}">Mesa {{ mesa.numero }} - {{ mesa.zona }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="metodo_pago" class="form-label">Método de Pago</label>
+                            <select class="form-select" id="metodo_pago" name="metodo_pago">
+                                <option value="efectivo">Efectivo</option>
+                                <option value="tarjeta">Tarjeta</option>
+                                <option value="transferencia">Transferencia</option>
+                                <option value="qr">QR</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="estado_pago" class="form-label">Estado de Pago</label>
+                            <select class="form-select" id="estado_pago" name="estado_pago">
+                                <option value="pendiente">Pendiente</option>
+                                <option value="pagado">Pagado</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Productos -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Productos</h5>
+                </div>
+                <div class="card-body">
+                    <div id="items-container">
+                        <div class="row item-row mb-3">
+                            <div class="col-md-8">
+                                <label class="form-label">Producto</label>
+                                <select class="form-select producto-select" name="producto_id[]" required>
+                                    <option value="">Seleccione un producto</option>
+                                    {% for producto in productos %}
+                                    <option value="{{ producto.id_producto }}" data-precio="{{ producto.precio }}">
+                                        {{ producto.nombre }} - Bs. {{ "%.2f"|format(producto.precio) }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Cantidad</label>
+                                <input type="number" class="form-control cantidad-input" name="cantidad[]" 
+                                       value="1" min="1" required>
+                            </div>
+                            <div class="col-md-1 d-flex align-items-end">
+                                <button type="button" class="btn btn-danger btn-remove-item" disabled>
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="button" class="btn btn-outline-primary" id="btn-add-item">
+                        <i class="bi bi-plus-circle"></i> Agregar Producto
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Resumen -->
+        <div class="col-md-4">
+            <div class="card shadow-sm sticky-top" style="top: 20px;">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Resumen</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h4>Total:</h4>
+                        <h4 id="total-amount">Bs. 0.00</h4>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="bi bi-check-circle"></i> Crear Orden
+                        </button>
+                        <a href="{{ url_for('orders.index') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancelar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('items-container');
+    const addButton = document.getElementById('btn-add-item');
+    const totalElement = document.getElementById('total-amount');
+    
+    function updateTotal() {
+        let total = 0;
+        document.querySelectorAll('.item-row').forEach(row => {
+            const select = row.querySelector('.producto-select');
+            const cantidad = row.querySelector('.cantidad-input').value || 0;
+            const precio = select.selectedOptions[0]?.dataset.precio || 0;
+            total += parseFloat(precio) * parseInt(cantidad);
+        });
+        totalElement.textContent = 'Bs. ' + total.toFixed(2);
+    }
+    
+    function updateRemoveButtons() {
+        const rows = document.querySelectorAll('.item-row');
+        rows.forEach((row, index) => {
+            const removeBtn = row.querySelector('.btn-remove-item');
+            removeBtn.disabled = rows.length === 1;
+        });
+    }
+    
+    addButton.addEventListener('click', function() {
+        const firstRow = container.querySelector('.item-row');
+        const newRow = firstRow.cloneNode(true);
+        newRow.querySelector('.producto-select').value = '';
+        newRow.querySelector('.cantidad-input').value = 1;
+        container.appendChild(newRow);
+        updateRemoveButtons();
+    });
+    
+    container.addEventListener('click', function(e) {
+        if (e.target.closest('.btn-remove-item')) {
+            e.target.closest('.item-row').remove();
+            updateTotal();
+            updateRemoveButtons();
+        }
+    });
+    
+    container.addEventListener('change', updateTotal);
+    container.addEventListener('input', updateTotal);
+    
+    updateTotal();
+    updateRemoveButtons();
+});
+</script>
+{% endblock %}

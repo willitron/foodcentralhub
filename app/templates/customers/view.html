@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}{{ cliente.nombre_completo }} - FoodCentralHub{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="bi bi-person-circle"></i> {{ cliente.nombre_completo }}</h1>
+    </div>
+    <div class="col-md-6 text-end">
+        <a href="{{ url_for('customers.edit', id_cliente=cliente.id_cliente) }}" class="btn btn-primary">
+            <i class="bi bi-pencil"></i> Editar
+        </a>
+        <a href="{{ url_for('customers.index') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Volver
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Información de Contacto</h5>
+            </div>
+            <div class="card-body">
+                {% if cliente.email %}
+                <p><i class="bi bi-envelope"></i> {{ cliente.email }}</p>
+                {% endif %}
+                {% if cliente.telefono %}
+                <p><i class="bi bi-telephone"></i> {{ cliente.telefono }}</p>
+                {% endif %}
+                <hr>
+                <p>
+                    <strong>Puntos de Lealtad:</strong>
+                    <span class="badge bg-warning text-dark fs-6">
+                        <i class="bi bi-star-fill"></i> {{ cliente.puntos_lealtad }}
+                    </span>
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Historial de Órdenes</h5>
+            </div>
+            <div class="card-body">
+                {% if cliente.ordenes %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Orden #</th>
+                                <th>Fecha</th>
+                                <th>Total</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for orden in cliente.ordenes|sort(attribute='fecha_hora', reverse=True) %}
+                            <tr>
+                                <td><strong>#{{ orden.id_pedido }}</strong></td>
+                                <td>{{ orden.fecha_hora.strftime('%d/%m/%Y') }}</td>
+                                <td>Bs. {{ "%.2f"|format(orden.total) }}</td>
+                                <td>
+                                    {% if orden.estado_pago == 'pagado' %}
+                                    <span class="badge bg-success">Pagado</span>
+                                    {% elif orden.estado_pago == 'pendiente' %}
+                                    <span class="badge bg-warning">Pendiente</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Cancelado</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0">Este cliente no tiene órdenes registradas.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

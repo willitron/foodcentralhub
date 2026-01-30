@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Productos - FoodCentralHub{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1><i class="bi bi-basket"></i> Productos</h1>
+    </div>
+    <div class="col-md-6 text-end">
+        <a href="{{ url_for('products.new') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nuevo Producto
+        </a>
+        <a href="{{ url_for('products.categories') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-tag"></i> Categorías
+        </a>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-5">
+                <input type="text" class="form-control" name="search" 
+                       placeholder="Buscar producto..." value="{{ search }}">
+            </div>
+            <div class="col-md-4">
+                <select class="form-select" name="categoria_id">
+                    <option value="">Todas las categorías</option>
+                    {% for cat in categorias %}
+                    <option value="{{ cat.id_categoria }}" {% if cat.id_categoria == categoria_id %}selected{% endif %}>
+                        {{ cat.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> Buscar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Lista de productos -->
+{% if productos.items %}
+<div class="row g-4">
+    {% for producto in productos.items %}
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm {% if not producto.activo %}opacity-50{% endif %}">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h5 class="card-title mb-0">{{ producto.nombre }}</h5>
+                    <span class="badge {% if producto.activo %}bg-success{% else %}bg-secondary{% endif %}">
+                        {{ 'Activo' if producto.activo else 'Inactivo' }}
+                    </span>
+                </div>
+                
+                <p class="card-text text-muted small">
+                    {{ producto.descripcion[:100] }}{% if producto.descripcion|length > 100 %}...{% endif %}
+                </p>
+                
+                <div class="mb-3">
+                    <span class="badge bg-primary">{{ producto.categoria.nombre }}</span>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h4 class="text-primary mb-0">Bs. {{ "%.2f"|format(producto.precio) }}</h4>
+                        <small class="text-muted">Stock: {{ producto.stock_disponible }}</small>
+                    </div>
+                </div>
+                
+                <div class="btn-group w-100" role="group">
+                    <a href="{{ url_for('products.edit', id_producto=producto.id_producto) }}" 
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-pencil"></i> Editar
+                    </a>
+                    <form method="POST" action="{{ url_for('products.toggle', id_producto=producto.id_producto) }}" 
+                          class="d-inline" style="flex: 1;">
+                        <button type="submit" class="btn btn-outline-warning btn-sm w-100">
+                            <i class="bi bi-power"></i> {{ 'Desactivar' if producto.activo else 'Activar' }}
+                        </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('products.delete', id_producto=producto.id_producto) }}" 
+                          class="d-inline" onsubmit="return confirm('¿Eliminar este producto?')" style="flex: 1;">
+                        <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                            <i class="bi bi-trash"></i> Eliminar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Paginación -->
+{% if productos.pages > 1 %}
+<nav aria-label="Page navigation" class="mt-4">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {% if not productos.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('products.index', page=productos.prev_num, search=search, categoria_id=categoria_id) }}">
+                Anterior
+            </a>
+        </li>
+        
+        {% for page_num in productos.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+            {% if page_num %}
+                <li class="page-item {% if page_num == productos.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('products.index', page=page_num, search=search, categoria_id=categoria_id) }}">
+                        {{ page_num }}
+                    </a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        
+        <li class="page-item {% if not productos.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('products.index', page=productos.next_num, search=search, categoria_id=categoria_id) }}">
+                Siguiente
+            </a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info text-center">
+    <i class="bi bi-info-circle"></i> No se encontraron productos.
+</div>
+{% endif %}
+{% endblock %}
